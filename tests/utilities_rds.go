@@ -1,14 +1,16 @@
 package test
 
 import (
+	"context"
 	"encoding/base64"
 	"fmt"
 	"os"
 	"testing"
 
-	"github.com/aws/aws-sdk-go/aws"
-	"github.com/aws/aws-sdk-go/aws/session"
-	"github.com/aws/aws-sdk-go/service/lambda"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/lambda"
+	"github.com/aws/aws-sdk-go-v2/service/lambda/types"
 	"github.com/gruntwork-io/terratest/modules/terraform"
 	"github.com/stretchr/testify/assert"
 )
@@ -65,19 +67,17 @@ func testRDS(t *testing.T, variant string) {
 		lambdaName := terraform.Output(t, terraformOptions, "lambda_name")
 		assert.Equal(t, expectedLambdaName, lambdaName)
 
-		sess, err := session.NewSessionWithOptions(session.Options{
-			SharedConfigState: session.SharedConfigEnable,
-		})
-
+		// Picks up credentials and region from the environment / shared config (e.g. AWS_PROFILE).
+		cfg, err := config.LoadDefaultConfig(context.Background())
 		if err != nil {
-			t.Fatalf("Failed to create AWS Session: %v", err)
+			t.Fatalf("Failed to load AWS config: %v", err)
 		}
 
-		lambdaSvc := lambda.New(sess)
+		lambdaClient := lambda.NewFromConfig(cfg)
 
-		invokeOutput, err := lambdaSvc.Invoke(&lambda.InvokeInput{
+		invokeOutput, err := lambdaClient.Invoke(context.Background(), &lambda.InvokeInput{
 			FunctionName: aws.String(lambdaName),
-			LogType:      aws.String(lambda.LogTypeTail),
+			LogType:      types.LogTypeTail,
 		})
 
 		if err != nil {
@@ -90,7 +90,7 @@ func testRDS(t *testing.T, variant string) {
 			}
 		}
 
-		assert.Equal(t, int64(200), *invokeOutput.StatusCode)
+		assert.Equal(t, int32(200), invokeOutput.StatusCode)
 
 		// Invoke returns 200 even when the handler fails; the failure is only reported here.
 		if invokeOutput.FunctionError != nil {
