@@ -1,6 +1,7 @@
 package test
 
 import (
+	"encoding/base64"
 	"fmt"
 	"os"
 	"testing"
@@ -65,8 +66,8 @@ func testRDS(t *testing.T, variant string) {
 		assert.Equal(t, expectedLambdaName, lambdaName)
 
 		sess, err := session.NewSessionWithOptions(session.Options{
-		SharedConfigState: session.SharedConfigEnable,
-	})
+			SharedConfigState: session.SharedConfigEnable,
+		})
 
 		if err != nil {
 			t.Fatalf("Failed to create AWS Session: %v", err)
@@ -76,12 +77,24 @@ func testRDS(t *testing.T, variant string) {
 
 		invokeOutput, err := lambdaSvc.Invoke(&lambda.InvokeInput{
 			FunctionName: aws.String(lambdaName),
+			LogType:      aws.String(lambda.LogTypeTail),
 		})
 
 		if err != nil {
 			t.Fatalf("Failed to invoke Lambda: %v", err)
 		}
 
+		if invokeOutput.LogResult != nil {
+			if logs, err := base64.StdEncoding.DecodeString(*invokeOutput.LogResult); err == nil {
+				t.Logf("Lambda log tail:\n%s", logs)
+			}
+		}
+
 		assert.Equal(t, int64(200), *invokeOutput.StatusCode)
+
+		// Invoke returns 200 even when the handler fails; the failure is only reported here.
+		if invokeOutput.FunctionError != nil {
+			t.Fatalf("Lambda returned %s error: %s", *invokeOutput.FunctionError, string(invokeOutput.Payload))
+		}
 	}
 }

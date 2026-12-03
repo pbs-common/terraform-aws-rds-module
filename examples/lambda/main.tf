@@ -1,11 +1,15 @@
 module "lambda" {
   source = "github.com/pbs/terraform-aws-lambda-module?ref=2.0.0"
 
-  handler  = "index.handler"
+  handler  = "bootstrap"
   filename = "./artifacts/handler.zip"
-  runtime  = "python3.13"
+  runtime  = "provided.al2023"
 
   architectures = ["arm64"]
+
+  # The test handler uses none of the default extension layers (Lambda Insights,
+  # Parameters and Secrets, AppConfig), so skip them all.
+  layers = []
 
   add_vpc_config = true
 
