@@ -50,6 +50,9 @@ locals {
 
   sg_id = var.use_proxy ? aws_security_group.proxy_sg[0].id : aws_security_group.sg.id
 
+  create_reader_sg = var.use_proxy && var.create_reader_sg
+  reader_sg_id     = local.create_reader_sg ? aws_security_group.proxy_reader_sg[0].id : local.sg_id
+
   dns_target        = var.use_proxy ? aws_db_proxy.proxy[0].endpoint : aws_rds_cluster.db.endpoint
   reader_dns_target = var.use_proxy ? aws_db_proxy_endpoint.reader[0].endpoint : aws_rds_cluster.db.reader_endpoint
 
