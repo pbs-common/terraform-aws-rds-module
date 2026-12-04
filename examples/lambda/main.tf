@@ -1,21 +1,31 @@
+locals {
+  # Default port for the module's default engine (aurora-postgresql).
+  db_port = 5432
+}
+
 module "lambda" {
   source = "github.com/pbs/terraform-aws-lambda-module?ref=2.0.0"
 
-  handler  = "index.handler"
+  handler  = "bootstrap"
   filename = "./artifacts/handler.zip"
-  runtime  = "python3.13"
+  runtime  = "provided.al2023"
 
   architectures = ["arm64"]
+
+  # The test handler uses none of the default extension layers (Lambda Insights,
+  # Parameters and Secrets, AppConfig), so skip them all.
+  layers = []
 
   add_vpc_config = true
 
   environment_vars = {
-    "MYSQL_HOST"          = module.rds.db_cluster_dns
-    "MYSQL_READONLY_HOST" = module.rds.db_cluster_reader_dns
+    "DB_HOST"          = module.rds.db_cluster_dns
+    "DB_READONLY_HOST" = module.rds.db_cluster_reader_dns
+    "DB_PORT"          = tostring(local.db_port)
 
     # These have to be non-sensitive because the Lambda module utilizes a for_each this variable.
-    "MYSQL_USER"     = nonsensitive(module.rds.db_admin_username)
-    "MYSQL_PASSWORD" = nonsensitive(module.rds.db_admin_password)
+    "DB_USER"     = nonsensitive(module.rds.db_admin_username)
+    "DB_PASSWORD" = nonsensitive(module.rds.db_admin_password)
   }
 
   organization = var.organization
@@ -43,10 +53,10 @@ module "rds" {
   owner        = var.owner
 }
 
-resource "aws_security_group_rule" "mysql_ingress_rule" {
+resource "aws_security_group_rule" "db_ingress_rule" {
   type                     = "ingress"
-  from_port                = 3306
-  to_port                  = 3306
+  from_port                = local.db_port
+  to_port                  = local.db_port
   protocol                 = "tcp"
   source_security_group_id = module.lambda.sg
   security_group_id        = module.rds.sg_id

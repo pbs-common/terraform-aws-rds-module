@@ -19,3 +19,8 @@ updates:
     directory: "/tests"
     schedule:
       interval: "monthly"
+
+  - package-ecosystem: "gomod"
+    directory: "/examples/lambda/src"
+    schedule:
+      interval: "monthly"
