@@ -35,6 +35,11 @@ output "sg_id" {
   value       = local.sg_id
 }
 
+output "reader_sg_id" {
+  description = "Security group ID for read-only access to the DB. If create_reader_sg is true, this is the proxy reader endpoint's own SG, otherwise it's the same as sg_id"
+  value       = local.reader_sg_id
+}
+
 output "admin_sg_id" {
   description = "The security group id for performing administrative tasks on the database. If use_proxy is false, this is the same as sg_id"
   value       = aws_security_group.sg.id

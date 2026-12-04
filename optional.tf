@@ -235,6 +235,16 @@ variable "proxy_iam_auth" {
   }
 }
 
+variable "create_reader_sg" {
+  description = "Create a separate security group for the RDS proxy reader endpoint, returned as `reader_sg_id`. Requires `use_proxy`. If false, the reader endpoint shares the proxy security group and `reader_sg_id` equals `sg_id`. Enabling this on an existing proxy moves the reader endpoint to the new group, so clients must be granted access to it."
+  default     = false
+  type        = bool
+  validation {
+    condition     = !var.create_reader_sg || var.use_proxy
+    error_message = "create_reader_sg requires use_proxy = true: without a proxy, the cluster reader endpoint uses the cluster's security group."
+  }
+}
+
 variable "egress_cidr_blocks" {
   description = "List of CIDR blocks to assign to the egress rule of the security group. If null, `egress_security_group_ids` must be used."
   default     = ["10.0.0.0/8"]

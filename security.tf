@@ -183,3 +183,44 @@ resource "aws_security_group_rule" "proxy_to_db" {
 
   source_security_group_id = aws_security_group.proxy_sg[0].id
 }
+
+resource "aws_security_group" "proxy_reader_sg" {
+  count       = local.create_reader_sg ? 1 : 0
+  description = "Controls access to the ${local.proxy_name} DB proxy reader endpoint"
+  vpc_id      = local.vpc_id
+  name_prefix = "${local.name}-db-proxy-reader-sg-"
+
+  tags = merge(
+    local.tags,
+    {
+      "Name" = "${local.name} DB proxy reader SG"
+    }
+  )
+}
+
+resource "aws_security_group_rule" "proxy_reader_egress" {
+  count             = local.create_reader_sg ? 1 : 0
+  security_group_id = aws_security_group.proxy_reader_sg[0].id
+  description       = "Allow all traffic out"
+  type              = "egress"
+  protocol          = "-1"
+
+  from_port = 0
+  to_port   = 0
+
+  source_security_group_id = var.egress_source_sg_id
+  cidr_blocks              = var.egress_source_sg_id == null ? var.egress_cidr_blocks : null
+}
+
+resource "aws_security_group_rule" "proxy_reader_to_db" {
+  count             = local.create_reader_sg ? 1 : 0
+  security_group_id = aws_security_group.sg.id
+  description       = "Allow traffic from the proxy reader endpoint to the DB"
+  type              = "ingress"
+  protocol          = "tcp"
+
+  from_port = aws_rds_cluster.db.port
+  to_port   = aws_rds_cluster.db.port
+
+  source_security_group_id = aws_security_group.proxy_reader_sg[0].id
+}

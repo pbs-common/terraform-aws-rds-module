@@ -3,7 +3,8 @@ module "rds" {
 
   private_hosted_zone = var.private_hosted_zone
 
-  use_proxy = true
+  use_proxy        = true
+  create_reader_sg = true
 
   # Just to make testing easier
   deletion_protection = false

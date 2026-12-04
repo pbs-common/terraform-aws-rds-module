@@ -29,7 +29,7 @@ resource "aws_db_proxy_endpoint" "reader" {
   db_proxy_name          = aws_db_proxy.proxy[0].name
   db_proxy_endpoint_name = "${aws_db_proxy.proxy[0].name}-ro"
   target_role            = "READ_ONLY"
-  vpc_security_group_ids = [aws_security_group.proxy_sg[0].id]
+  vpc_security_group_ids = [local.reader_sg_id]
   vpc_subnet_ids         = local.private_subnets
 
   tags = merge(

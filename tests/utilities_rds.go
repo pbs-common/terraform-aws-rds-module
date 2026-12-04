@@ -79,10 +79,18 @@ func validateRDS(t *testing.T, terraformOptions *terraform.Options, variant, pri
 	name := terraform.OutputRequiredContext(t, ctx, terraformOptions, "name")
 	terraform.OutputRequiredContext(t, ctx, terraformOptions, "db_admin_password")
 	terraform.OutputRequiredContext(t, ctx, terraformOptions, "db_admin_username")
-	terraform.OutputRequiredContext(t, ctx, terraformOptions, "sg_id")
+	sgID := terraform.OutputRequiredContext(t, ctx, terraformOptions, "sg_id")
+	readerSGID := terraform.OutputRequiredContext(t, ctx, terraformOptions, "reader_sg_id")
 	dbClusterDNS := terraform.OutputRequiredContext(t, ctx, terraformOptions, "db_cluster_dns")
 
 	assert.Contains(t, name, expectedName)
+
+	// Only the proxy example sets create_reader_sg; everywhere else the reader shares sg_id.
+	if variant == "proxy" {
+		assert.NotEqual(t, sgID, readerSGID, "with create_reader_sg, reader_sg_id should be its own security group")
+	} else {
+		assert.Equal(t, sgID, readerSGID, "without create_reader_sg, reader_sg_id should equal sg_id")
+	}
 
 	if variant == "no-dns" {
 		assert.Contains(t, dbClusterDNS, expectedName)
