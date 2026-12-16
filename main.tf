@@ -1,4 +1,6 @@
 resource "aws_rds_cluster" "db" {
+  count = local.is_aurora ? 1 : 0
+
   cluster_identifier              = local.cluster_identifier
   cluster_identifier_prefix       = local.cluster_identifier_prefix
   engine                          = var.engine
@@ -54,4 +56,10 @@ resource "aws_rds_cluster" "db" {
   }
 
   tags = local.tags
+}
+
+# The cluster gained a count, so existing state moves to the first instance
+moved {
+  from = aws_rds_cluster.db
+  to   = aws_rds_cluster.db[0]
 }

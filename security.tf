@@ -86,8 +86,8 @@ resource "aws_secretsmanager_secret_version" "proxy_secret_version" {
     username            = local.proxy_username,
     password            = local.proxy_password,
     engine              = lower(local.proxy_engine_family),
-    host                = aws_rds_cluster.db.endpoint
-    dbClusterIdentifier = aws_rds_cluster.db.id
+    host                = aws_rds_cluster.db[0].endpoint
+    dbClusterIdentifier = aws_rds_cluster.db[0].id
   })
 }
 
@@ -178,8 +178,8 @@ resource "aws_security_group_rule" "proxy_to_db" {
   type              = "ingress"
   protocol          = "tcp"
 
-  from_port = aws_rds_cluster.db.port
-  to_port   = aws_rds_cluster.db.port
+  from_port = aws_rds_cluster.db[0].port
+  to_port   = aws_rds_cluster.db[0].port
 
   source_security_group_id = aws_security_group.proxy_sg[0].id
 }
@@ -219,8 +219,8 @@ resource "aws_security_group_rule" "proxy_reader_to_db" {
   type              = "ingress"
   protocol          = "tcp"
 
-  from_port = aws_rds_cluster.db.port
-  to_port   = aws_rds_cluster.db.port
+  from_port = aws_rds_cluster.db[0].port
+  to_port   = aws_rds_cluster.db[0].port
 
   source_security_group_id = aws_security_group.proxy_reader_sg[0].id
 }

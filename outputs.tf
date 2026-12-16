@@ -1,6 +1,6 @@
 output "name" {
-  description = "Name of the DB"
-  value       = aws_rds_cluster.db.id
+  description = "Name of the DB: the cluster identifier, or the DB instance identifier for SQL Server"
+  value       = local.db_identifier
 }
 
 output "db_admin_username" {
@@ -21,13 +21,13 @@ output "db_cluster_dns" {
 }
 
 output "db_cluster_reader_dns" {
-  description = "Private DNS record for the DB Cluster reader endpoint (if create_dns is true, otherwise the endpoint itself)"
+  description = "Private DNS record for the DB Cluster reader endpoint (if create_dns is true, otherwise the endpoint itself). Null for SQL Server, which has no reader endpoint"
   value       = local.db_cluster_reader_dns
 }
 
 output "db_admin_dns" {
-  description = "DNS endpoint for performing administrative tasks on the database, i.e. the non-proxy writer endpoint for the cluster"
-  value       = aws_rds_cluster.db.endpoint
+  description = "DNS endpoint for performing administrative tasks on the database, i.e. the non-proxy writer endpoint for the cluster, or the DB instance address for SQL Server"
+  value       = local.db_endpoint
 }
 
 output "sg_id" {
@@ -47,7 +47,7 @@ output "admin_sg_id" {
 
 output "cluster_parameter_group_name" {
   value       = local.db_cluster_parameter_group_name
-  description = "The name of the cluster parameter group attached to the cluster"
+  description = "The name of the cluster parameter group attached to the cluster. Null for SQL Server"
 }
 
 output "instance_parameter_group_name" {

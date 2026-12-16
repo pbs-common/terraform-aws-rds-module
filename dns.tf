@@ -8,7 +8,7 @@ resource "aws_route53_record" "primary" {
 }
 
 resource "aws_route53_record" "reader" {
-  count   = var.create_dns ? 1 : 0
+  count   = var.create_dns && local.is_aurora ? 1 : 0
   zone_id = local.private_hosted_zone
   name    = "${local.name}-db-ro"
   type    = "CNAME"
