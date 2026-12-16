@@ -1,5 +1,5 @@
 resource "aws_rds_cluster_parameter_group" "this" {
-  count       = var.create_db_cluster_parameter_group ? 1 : 0
+  count       = local.is_aurora && var.create_db_cluster_parameter_group ? 1 : 0
   name        = var.db_cluster_parameter_group_resource_name != null ? var.db_cluster_parameter_group_resource_name : "${local.name}-${local.parameter_group_name_suffix}"
   family      = local.parameter_group_family
   description = var.db_cluster_parameter_group_description != null ? var.db_cluster_parameter_group_description : "RDS Cluster parameter group for ${local.name}"

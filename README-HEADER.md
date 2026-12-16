@@ -16,7 +16,7 @@ More information can be found on these install methods and more in [the document
 
 ## Usage
 
-This module provisions a basic RDS cluster.
+This module provisions a basic Aurora RDS cluster, or a single RDS for SQL Server DB instance (see [SQL Server](#sql-server)).
 
 When the RDS cluster is created, a sensitive output variable `db_admin_password` is present that can be used to connect to the database as the user specified by `db_admin_user` (it's `admin` by default). It is highly recommended that this password be rotated out as quickly as possible after provisioning the database, and that the value is not stored or used afterwards. Use this admin user to create a new database user with restricted permissions to a single database for application connectivity.
 
@@ -42,6 +42,37 @@ module "rds" {
   # Optional Parameters
 }
 ```
+
+### SQL Server
+
+SQL Server has no Aurora flavour, so setting `engine` to `sqlserver-ee`, `sqlserver-se`, `sqlserver-ex` or `sqlserver-web` makes the module create one `aws_db_instance` instead of a cluster. The subnet group, security group, parameter group, DNS record and admin password work as they do for Aurora.
+
+```hcl
+module "rds" {
+  source = "github.com/pbs/terraform-aws-rds-module?ref=x.y.z"
+
+  private_hosted_zone = "example.local"
+
+  engine         = "sqlserver-se"
+  engine_version = "16.00" # SQL Server 2022, latest minor
+  instance_class = "db.m6i.large"
+  multi_az       = true
+
+  # Tagging Parameters
+  # ...
+}
+```
+
+- `engine_version` and `instance_class` must be set: the PostgreSQL version and `db.serverless` defaults don't apply to SQL Server. A major version such as `16.00` lets RDS pick the minor version.
+- Storage is set with `allocated_storage` (default 20 GiB), `max_allocated_storage` for storage autoscaling, `storage_type` (default `gp3`), `iops` and `storage_throughput`.
+- `multi_az` adds a synchronous standby (SE and EE only). There are no readers, so `db_cluster_reader_dns` and `cluster_parameter_group_name` are null.
+- `license_model`, `option_group_name` (e.g. for `SQLSERVER_BACKUP_RESTORE`), `character_set_name` (server collation) and `timezone` are SQL Server only.
+- `enabled_cloudwatch_logs_exports` accepts `agent` and `error`.
+- The Aurora-only inputs `reader_count`, `create_writer`, `engine_mode`, `availability_zones`, the serverless scaling inputs, `cluster_performance_insights_enabled` and the cluster parameter group inputs are ignored. `use_proxy` and `autoscaling_enabled` are rejected.
+
+> :warning: `character_set_name` and `timezone` can only be set when the instance is created. Changing either one replaces the instance.
+
+See [the SQL Server example](/examples/sqlserver).
 
 ### Instances
 

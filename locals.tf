@@ -2,6 +2,10 @@ locals {
   name       = var.name != null ? var.name : var.product
   proxy_name = var.proxy_name != null ? var.proxy_name : local.name
 
+  # SQL Server has no Aurora flavour, so it runs as a single DB instance instead of a cluster.
+  is_sqlserver = startswith(var.engine, "sqlserver-")
+  is_aurora    = !local.is_sqlserver
+
   cluster_identifier        = var.use_prefix ? null : local.name
   cluster_identifier_prefix = var.use_prefix ? "${local.name}-" : null
 
@@ -42,7 +46,8 @@ locals {
   parameter_group_family = (
     var.engine == "aurora-mysql" ? "aurora-mysql${local.engine_major_minor}" :
     var.engine == "aurora-postgresql" ? "aurora-postgresql${local.engine_major_minor}" :
-    var.engine == "aurora" ? "aurora5.6" : null
+    var.engine == "aurora" ? "aurora5.6" :
+    local.is_sqlserver ? "${var.engine}-${local.engine_major_minor}.0" : null
   )
 
   parameter_group_name_suffix = replace(local.parameter_group_family, ".", "-")
@@ -53,15 +58,23 @@ locals {
   create_reader_sg = var.use_proxy && var.create_reader_sg
   reader_sg_id     = local.create_reader_sg ? aws_security_group.proxy_reader_sg[0].id : local.sg_id
 
-  dns_target        = var.use_proxy ? aws_db_proxy.proxy[0].endpoint : aws_rds_cluster.db.endpoint
-  reader_dns_target = var.use_proxy ? aws_db_proxy_endpoint.reader[0].endpoint : aws_rds_cluster.db.reader_endpoint
+  db_identifier = local.is_sqlserver ? aws_db_instance.db[0].identifier : aws_rds_cluster.db[0].id
+  # A DB instance's endpoint carries the port, so the CNAME has to target its address.
+  db_endpoint = local.is_sqlserver ? aws_db_instance.db[0].address : aws_rds_cluster.db[0].endpoint
+
+  dns_target = var.use_proxy ? aws_db_proxy.proxy[0].endpoint : local.db_endpoint
+  reader_dns_target = (
+    var.use_proxy ? aws_db_proxy_endpoint.reader[0].endpoint :
+    local.is_aurora ? aws_rds_cluster.db[0].reader_endpoint : null
+  )
 
   db_cluster_dns        = var.create_dns ? aws_route53_record.primary[0].fqdn : local.dns_target
-  db_cluster_reader_dns = var.create_dns ? aws_route53_record.reader[0].fqdn : local.reader_dns_target
+  db_cluster_reader_dns = var.create_dns && local.is_aurora ? aws_route53_record.reader[0].fqdn : local.reader_dns_target
 
   # With neither a name nor a module-created group, fall back to the RDS default group by name.
   # Null would leave an existing cluster on its current group, as these attributes are computed.
   db_cluster_parameter_group_name = (
+    local.is_sqlserver ? null :
     var.db_cluster_parameter_group_name != null ? var.db_cluster_parameter_group_name :
     var.create_db_cluster_parameter_group ? aws_rds_cluster_parameter_group.this[0].name :
     "default.${local.parameter_group_family}"

@@ -9,7 +9,7 @@ resource "aws_appautoscaling_target" "replicas" {
   count              = var.autoscaling_enabled ? 1 : 0
   service_namespace  = "rds"
   scalable_dimension = "rds:cluster:ReadReplicaCount"
-  resource_id        = "cluster:${aws_rds_cluster.db.id}"
+  resource_id        = "cluster:${aws_rds_cluster.db[0].id}"
   min_capacity       = var.autoscaling_min_capacity
   max_capacity       = var.autoscaling_max_capacity
 }

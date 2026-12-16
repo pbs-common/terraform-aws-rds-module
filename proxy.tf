@@ -52,7 +52,7 @@ resource "aws_db_proxy_default_target_group" "default_target_group" {
 
 resource "aws_db_proxy_target" "target" {
   count                 = var.use_proxy ? 1 : 0
-  db_cluster_identifier = aws_rds_cluster.db.id
+  db_cluster_identifier = aws_rds_cluster.db[0].id
   db_proxy_name         = aws_db_proxy.proxy[0].name
   target_group_name     = aws_db_proxy_default_target_group.default_target_group[0].name
 }
